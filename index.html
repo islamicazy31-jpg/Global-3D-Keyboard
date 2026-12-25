@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D গ্লোবাল কিবোর্ড</title>
+<style>
+:root{--bg:#1b1040;--s:85%;--l:52%}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{background:#1b1040}body{font-family:system-ui,"Noto Sans Bengali",sans-serif;color:#fff;max-width:640px;margin:auto;padding:8px;min-height:100vh;display:flex;flex-direction:column;gap:8px}
+h1{font-size:1.6rem;text-align:center;text-shadow:0 2px 0 #ff3d8b,0 4px 0 #6a2cff,0 0 18px #fff8}
+textarea,input{width:100%;border:3px solid #ffffff55;box-shadow:0 0 22px #ffffff30;border-radius:12px;padding:12px;font:1.15rem inherit;background:#0007;color:#fff}
+textarea{height:28vh;min-height:120px}
+#kb{background:#ffffff14;border:1px solid #fff3;border-radius:18px;padding:10px 5px 4px}
+.row{display:flex;gap:4px;margin-bottom:8px;justify-content:center}
+.bar{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+button{--h:220;font-family:inherit;font-weight:700;color:#fff;text-shadow:0 1px 3px #000a;border:1px solid hsl(var(--h) 100% 80%/.7);border-radius:12px;background:linear-gradient(180deg,hsl(var(--h) var(--s,85%) calc(var(--l,52%) + 12%)),hsl(var(--h) var(--s,85%) calc(var(--l,52%) - 6%)));box-shadow:inset 0 2px 1px #fff6,0 5px 0 hsl(var(--h) 75% 24%),0 8px 14px hsl(var(--h) 90% 45%/.45);cursor:pointer;min-height:48px;font-size:1.15rem;touch-action:manipulation}
+button:active{transform:translateY(5px);box-shadow:inset 0 2px 6px #0008;filter:brightness(1.35)}
+.row button{flex:1;min-width:0}
+.bar button{flex:none;padding:0 12px;font-size:.95rem}
+button.on,button.act{outline:3px solid #fff;outline-offset:1px;filter:brightness(1.2)}
+.row .wide{flex:1.7}.row .space{flex:4}
+.emo{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;max-height:220px;overflow-y:auto;margin-bottom:8px;padding-bottom:4px}
+.emo button{font-size:1.4rem}
+#out{min-height:1.5em;white-space:pre-wrap;padding:6px}
+</style>
+</head>
+<body>
+<h1 id="name">3D গ্লোবাল কিবোর্ড</h1>
+<textarea id="t" dir="auto" inputmode="none" placeholder="এখানে লিখুন..."></textarea>
+<div class="bar" id="themes"></div>
+<div class="bar" id="tools"></div>
+<div id="out" dir="auto" aria-live="polite"></div>
+<div class="bar" id="langs"></div>
+<div id="kb"></div>
+<script>
+const APP_NAME="3D গ্লোবাল কিবোর্ড"; // এখানে আপনার অ্যাপের নাম দিন
+const $=id=>document.getElementById(id), t=$("t"), kb=$("kb"), out=$("out");
+$("name").textContent=document.title=APP_NAME;
+
+const L={
+ en:{n:"English",v:"en-US",k:["q w e r t y u i o p","a s d f g h j k l","z x c v b n m"]},
+ bn:{n:"বাংলা",v:"bn-BD",k:["ৌ ৈ া ী ূ ব হ গ দ জ ড","ো ে ্ ি ু প র ক ত চ ট","ং ম ন ল স য় য ."],
+     s:["ঔ ঐ আ ঈ ঊ ভ ঙ ঘ ধ ঝ ঢ","ও এ অ ই উ ফ ড় খ থ ছ ঠ","ঁ ণ ঞ ঋ শ ষ ৎ ঃ ৃ ঢ় ।"]},
+ hi:{n:"हिन्दी",v:"hi-IN",k:["ौ ै ा ी ू ब ह ग द ज ड","ो े ् ि ु प र क त च ट","ं म न व ल स य ।"],
+     s:["औ ऐ आ ई ऊ भ ङ घ ध झ ढ","ओ ए अ इ उ फ ऱ ख थ छ ठ","ँ ण ञ ऋ श ष ृ ः ़"]},
+ ur:{n:"اردو",v:"ur-PK",k:["ق و ع ر ت ے ء ی ہ پ","ا س د ف گ ح ج ک ل","ز ش چ ط ب ن م ں"],
+     s:["ص ض ذ ڈ ث ظ ٹ ڑ ۃ","آ ژ غ خ ھ ئ ؤ أ","، ۔ ؟ َ ِ ُ ّ"]},
+ ar:{n:"العربية",v:"ar-SA",k:["ض ص ث ق ف غ ع ه خ ح ج","ش س ي ب ل ا ت ن م ك","ئ ء ؤ ر ى ة و ز ظ"],
+     s:["َ ً ُ ٌ ِ ٍ ّ ْ","أ إ آ لا د ذ ط","، ؛ ؟ ."]},
+ num:{n:"১২৩ #",k:["1 2 3 4 5 6 7 8 9 0","@ # ৳ $ % & * ( )","- + = / : ; ! ? '"],s:["০ ১ ২ ৩ ৪ ৫ ৬ ৭ ৮ ৯","[ ] { } < > ^ ~ |","_ \\ \" € £ ₹ ° × ÷"]}
+};
+const EMO={"😀":"😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😜 🤪 🤗 🤔 😐 😏 🙄 😴 😷 🤒 🥵 🥶 😎 🤓 🥳 😢 😭 😡 🤬 😱 😨 🤯 😳 🥺",
+"👍":"👍 👎 👌 ✌️ 🤞 🤟 🤙 👈 👉 👆 👇 ✋ 👋 👏 🙌 🤲 🤝 🙏 💪 ✍️",
+"❤️":"❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💕 💞 💓 💗 💖 💘 💝 🌹 💐 🎁 💌",
+"🐶":"🐶 🐱 🐭 🐰 🦊 🐻 🐼 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🦋 🐝 🐟 🐘",
+"🍎":"🍎 🍌 🍇 🍓 🥭 🍉 🍊 🍍 🥥 🍅 🍚 🍛 🍗 🍕 🍔 🍟 🍰 🍫 ☕ 🍵",
+"⚽":"⚽ 🏏 🏀 🏆 🎮 🎵 🎉 🎂 🚗 ✈️ 🚀 🏠 🕌 🌍 🌙 ⭐ ☀️ 🌧️ 🔥 ✨"};
+
+let lang="bn", mode="keys", shift=false, cat="😀", calc="";
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+
+let ac;
+function tick(){
+ try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();
+ o.frequency.value=600;g.gain.value=.04;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.03)}catch(e){}
+ navigator.vibrate&&navigator.vibrate(12);
+}
+function btn(label,fn,cls){
+ const b=document.createElement("button");b.textContent=label;if(cls)b.className=cls;
+ b.onpointerdown=e=>e.preventDefault();
+ b.onclick=()=>{tick();fn(b)};return b;
+}
+function ins(s){
+ t.setRangeText(s,t.selectionStart,t.selectionEnd,"end");save();
+}
+function back(){
+ let a=t.selectionStart,b=t.selectionEnd;
+ if(a===b){const c=Array.from(t.value.slice(0,a)).pop();if(!c)return;a-=c.length}
+ t.setRangeText("",a,b,"end");save();
+}
+const save=()=>store("draft",t.value);
+function row(items){const d=document.createElement("div");d.className="row";d.append(...items);kb.append(d)}
+
+function build(){
+ kb.innerHTML="";
+ [...$("langs").children].forEach(b=>b.classList.toggle("on",b.dataset.id===(mode==="keys"?lang:mode)));
+ if(mode==="emoji"){
+  row(Object.keys(EMO).map(c=>btn(c,()=>{cat=c;draw()},c===cat?"on":"")));
+  const g=document.createElement("div");g.className="emo";
+  g.append(...EMO[cat].split(" ").map(e=>btn(e,()=>ins(e))));kb.append(g);
+  row([btn("কিবোর্ড",()=>{mode="keys";draw()},"wide"),btn("স্পেস",()=>ins(" "),"space"),btn("⌫",back,"wide")]);
+  return;
+ }
+ if(mode==="calc"){
+  const i=document.createElement("input");i.readOnly=true;i.value=calc||"0";i.style.marginBottom="8px";kb.append(i);
+  ["C ( ) ÷","7 8 9 ×","4 5 6 -","1 2 3 +","0 . % ="].forEach(r=>row(r.split(" ").map(k=>btn(k,()=>press(k),k==="="?"act":""))));
+  row([btn("ফলাফল লেখায় বসান",()=>ins(calc))]);
+  return;
+ }
+ const l=L[lang], rows=(shift&&l.s?l.s:l.k).map(r=>r.split(" ").map(c=>shift&&lang==="en"?c.toUpperCase():c));
+ rows.forEach((r,n)=>{
+  const keys=r.map(c=>btn(c,()=>{ins(c);if(shift&&lang==="en"){shift=false;draw()}}));
+  if(n===2){keys.unshift(btn("⇧",()=>{shift=!shift;draw()},shift?"on wide":"wide"));keys.push(btn("⌫",back,"wide"))}
+  row(keys);
+ });
+ row([btn("😊",()=>{mode="emoji";draw()},"wide"),btn(",",()=>ins(",")),btn(l.n,()=>ins(" "),"space"),btn(".",()=>ins(".")),btn("↵",()=>ins("\n"),"wide")]);
+}
+function press(k){
+ if(k==="C")calc="";
+ else if(k==="="){
+  try{const x=calc.replace(/×/g,"*").replace(/÷/g,"/").replace(/%/g,"/100");
+   if(!/^[\d+\-*/(). ]+$/.test(x))throw 0;
+   const v=Function('"use strict";return('+x.replace(/\b0+(?=\d)/g,"")+')')();
+   if(!isFinite(v))throw 0;calc=String(+v.toPrecision(12));
+  }catch(e){out.textContent="হিসাবটি ঠিক নেই, আবার দেখুন।"}
+ } else calc+=k;
+ draw();
+}
+
+async function translate(to){
+ const q=t.value.trim();if(!q){out.textContent="আগে কিছু লিখুন।";return}
+ if(new TextEncoder().encode(q).length>500){out.textContent="একবারে ছোট লেখা দিন (প্রায় ১৫০টি বাংলা অক্ষর)।";return}
+ let from=/[\u0980-\u09FF]/.test(q)?"bn":/[\u0900-\u097F]/.test(q)?"hi":/[ٹڈڑںھہے]/.test(q)?"ur":/[\u0600-\u06FF]/.test(q)?"ar":"en";
+ if(from===to){out.textContent="লেখাটি আগে থেকেই এই ভাষায় আছে।";return}
+ out.textContent="অনুবাদ হচ্ছে...";
+ try{
+  const d=await(await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(q)+"&langpair="+from+"|"+to)).json();
+  if(d.responseStatus!=200)throw 0;
+  out.textContent=d.responseData.translatedText;
+ }catch(e){out.textContent="অনুবাদ হয়নি। ইন্টারনেট দেখুন বা পরে চেষ্টা করুন।"}
+}
+function speak(){
+ if(!window.speechSynthesis){out.textContent="এই ব্রাউজারে পড়ে শোনানো যায় না।";return}
+ const u=new SpeechSynthesisUtterance(t.value);
+ u.lang=/[\u0980-\u09FF]/.test(t.value)?"bn-BD":(L[lang].v||"en-US");
+ speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function listen(){
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){out.textContent="ভয়েস টাইপিংয়ের জন্য Chrome ব্যবহার করুন।";return}
+ const r=new R();r.lang=L[lang].v||"bn-BD";
+ r.onresult=e=>{ins(e.results[0][0].transcript+" ");out.textContent=""};
+ r.onerror=()=>out.textContent="শোনা যায়নি। মাইকের অনুমতি দিন।";
+ out.textContent="বলুন...";r.start();
+}
+async function copy(){
+ try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand("copy")}
+ out.textContent="কপি হয়েছে।";
+}
+// নাম, পটভূমি, শুরুর রঙ, ধাপ, রঙের পরিসর, গাঢ়তা, উজ্জ্বলতা
+const THEMES=[
+["🌈 রংধনু","linear-gradient(160deg,#2b0a5c,#0b2a6b,#4a0b4f)",0,33,360,"85%","50%"],
+["⚡ নিয়ন","radial-gradient(circle at top,#1a0840,#000)",170,47,190,"100%","22%"],
+["🌅 সূর্যাস্ত","linear-gradient(160deg,#3b0a45,#9b1d4a,#c2571a)",300,13,110,"90%","50%"],
+["🌊 সমুদ্র","linear-gradient(160deg,#021b3a,#04506b,#067a6f)",170,9,70,"85%","42%"],
+["🌿 বন","linear-gradient(160deg,#06251a,#14532d,#3f5d12)",75,11,90,"75%","38%"],
+["👑 রাজকীয়","linear-gradient(160deg,#12001f,#3b0764,#12001f)",36,3,18,"90%","42%"]];
+let theme=(+store("theme")||0)%THEMES.length;
+function paint(){
+ const [,bg,h0,step,range,s,l]=THEMES[theme], st=document.body.style;
+ document.documentElement.style.background=bg;document.documentElement.style.minHeight="100%";
+ st.setProperty("--s",s);st.setProperty("--l",l);
+ document.querySelectorAll(".bar,.row,.emo").forEach((d,r)=>[...d.children].forEach((b,i)=>b.style.setProperty("--h",h0+((i+r*2)*step)%range)));
+ [...$("themes").children].forEach((b,i)=>b.classList.toggle("on",i===theme));
+}
+THEMES.forEach((x,i)=>$("themes").append(btn(x[0],()=>{theme=i;store("theme",i);paint()})));
+function draw(){build();paint()}
+
+[["🎤 বলুন",listen],["🔊 শুনুন",speak],["→ বাংলা",()=>translate("bn")],["→ English",()=>translate("en")],
+["→ हिन्दी",()=>translate("hi")],["→ اردو",()=>translate("ur")],["→ العربية",()=>translate("ar")],
+["📋 কপি",copy],["📤 শেয়ার",()=>navigator.share?navigator.share({text:t.value}).catch(()=>{}):copy()],
+["🗑 মুছুন",()=>{if(out.dataset.c){t.value="";save();out.textContent="";delete out.dataset.c}else{out.dataset.c=1;out.textContent="সব মুছতে আবার চাপুন।";setTimeout(()=>delete out.dataset.c,3000)}}]
+].forEach(([n,f])=>$("tools").append(btn(n,f)));
+
+[...Object.keys(L),"emoji","calc"].forEach(id=>{
+ const b=btn(L[id]?L[id].n:id==="emoji"?"😊 ইমোজি":"🧮 ক্যালকুলেটর",()=>{if(L[id]){lang=id;mode="keys"}else mode=id;shift=false;draw()});
+ b.dataset.id=id;$("langs").append(b);
+});
+t.value=store("draft")||"";draw();
+</script>
+</body>
+</html>
