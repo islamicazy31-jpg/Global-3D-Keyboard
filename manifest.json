@@ -1,0 +1,14 @@
+{
+  "name": "3D গ্লোবাল কিবোর্ড",
+  "short_name": "3D কিবোর্ড",
+  "description": "বহু ভাষার 3D কিবোর্ড",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14062e",
+  "theme_color": "#14062e",
+  "icons": [
+    { "src": "icon-192%20(1).png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512%20(1).png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
