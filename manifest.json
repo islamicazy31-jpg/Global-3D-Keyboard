@@ -1,7 +1,7 @@
 {
-  "name": "3D গ্লোবাল কিবোর্ড",
-  "short_name": "3D কিবোর্ড",
-  "description": "বহু ভাষার 3D কিবোর্ড",
+  "name": "Global 3D Keyboard",
+  "short_name": "3D Keyboard",
+  "description": "Multilingual 3D keyboard",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
